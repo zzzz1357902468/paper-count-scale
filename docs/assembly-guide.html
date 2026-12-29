@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>称重纸张计数装置 · 组装示意图（圆形成品秤架 + ESP32-C3 实装方案）</title>
+<style>
+  :root{
+    --ink:#102a3a;
+    --muted:#566b78;
+    --line:#dbe5e9;
+    --teal:#0e6b63;
+    --teal-deep:#0b4d46;
+    --amber:#d97706;
+    --navy:#12354a;
+    --card:#ffffff;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  body{
+    margin:0;
+    padding:34px 22px 52px;
+    color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC","Segoe UI",sans-serif;
+    line-height:1.65;
+    background:
+      radial-gradient(1100px 520px at 50% -100px, #ffffff 0%, rgba(255,255,255,0) 70%),
+      linear-gradient(180deg, #eef4f3 0%, #f5f7f6 42%, #eef2f3 100%);
+  }
+  .page{max-width:1300px;margin:0 auto;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:28px;
+    padding:6px 6px 22px;
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--teal);
+    margin-bottom:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:22px;height:3px;border-radius:3px;background:var(--amber);
+    display:inline-block;
+  }
+  h1{
+    margin:0;
+    font-size:clamp(25px,3.2vw,39px);
+    line-height:1.22;
+    letter-spacing:.01em;
+    font-weight:800;
+  }
+  h1 .accent{
+    color:var(--teal);
+    background:linear-gradient(180deg, transparent 62%, rgba(20,148,136,.16) 62%);
+    padding:0 4px;
+  }
+  .lede{
+    margin:12px 0 0;
+    max-width:830px;
+    font-size:14.5px;
+    color:var(--muted);
+    line-height:1.8;
+  }
+  .badges{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:8px;
+    padding-bottom:5px;
+    flex:0 0 auto;
+  }
+  .badge-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:7px 13px;
+    border-radius:999px;
+    background:#fff;
+    border:1px solid #d5e2e4;
+    font-size:12.5px;
+    font-weight:700;
+    color:#244354;
+    white-space:nowrap;
+    box-shadow:0 2px 8px rgba(18,53,74,.05);
+  }
+  .badge-chip .dot{width:7px;height:7px;border-radius:50%;background:#1f9d8f;display:inline-block;}
+
+  /* ---------- Diagram sheet ---------- */
+  .sheet{
+    background:var(--card);
+    border:1px solid rgba(18,53,74,.09);
+    border-radius:var(--radius);
+    box-shadow:0 22px 55px rgba(17,47,64,.11), 0 3px 10px rgba(17,47,64,.05);
+    overflow:hidden;
+  }
+  .toolbar{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px 18px;
+    padding:14px 20px;
+    border-bottom:1px solid #e4ecee;
+    background:linear-gradient(180deg,#ffffff,#f8fbfb);
+  }
+  .seg{
+    display:inline-flex;
+    padding:4px;
+    gap:2px;
+    border-radius:999px;
+    background:#edf3f4;
+    border:1px solid #dfe8ea;
+  }
+  .mode-btn{
+    appearance:none;
+    border:0;
+    background:transparent;
+    padding:7px 17px;
+    border-radius:999px;
+    font:inherit;
+    font-size:13.5px;
+    font-weight:700;
+    color:#4b6271;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+  }
+  .mode-btn:hover{color:var(--navy);}
+  .mode-btn:focus-visible{outline:3px solid rgba(217,119,6,.5);outline-offset:2px;}
+  .mode-btn.active{
+    background:var(--navy);
+    color:#fff;
+    box-shadow:0 4px 12px rgba(18,53,74,.24);
+  }
+  .mode-btn .ico{width:14px;height:14px;display:inline-block;flex:0 0 auto;}
+  .toolbar-hint{
+    margin-left:auto;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    color:var(--muted);
+    text-align:right;
+  }
+  .toolbar-hint .pulse{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 0 4px rgba(217,119,6,.14);
+    flex:0 0 auto;
+  }
+  .mode-note{
+    padding:9px 22px;
+    font-size:12.5px;
+    color:#5e7380;
+    background:#f7fafb;
+    border-bottom:1px solid #e8eff1;
+  }
+  .mode-note strong{color:var(--teal);}
+  .scene-scroll{overflow-x:auto;background:#f8fbfa;}
+  #scene{
+    display:block;
+    width:100%;
+    height:auto;
+    min-width:860px;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+
+  /* ---------- SVG interactive states ---------- */
+  #tray,#paper,#loadpath,#scaleinternals,#basescrews,#trayscrews,#jumpers{transition:opacity .32s ease;}
+  #scene.mode-cutaway #tray{opacity:.34;}
+  #scene.mode-cutaway #tray.is-hot{opacity:.72;}
+  #scene.mode-cutaway #paper{opacity:.26;}
+  #scene.mode-solid #tray,#scene.mode-solid #paper{opacity:1;}
+  #scene.mode-solid #loadpath,
+  #scene.mode-solid #scaleinternals,
+  #scene.mode-solid #basescrews,
+  #scene.mode-solid #trayscrews,
+  #scene.mode-solid #jumpers{opacity:0 !important;}
+  #scene.mode-solid .callout[data-key="scale"] .cal-leader,
+  #scene.mode-solid .callout[data-key="scale"] .cal-dot,
+  #scene.mode-solid .callout[data-key="fasteners"] .cal-leader,
+  #scene.mode-solid .callout[data-key="fasteners"] .cal-dot{opacity:0;}
+  .part{transition:opacity .22s ease, filter .22s ease;}
+  .part.is-hot{
+    filter:drop-shadow(0 0 5px rgba(245,158,11,.98)) drop-shadow(0 0 1.5px rgba(245,158,11,.75));
+  }
+  #scene.has-focus .part:not(.is-hot){opacity:.28 !important;}
+  #scene.has-focus .callout.trigger:not(.is-hot){opacity:.24;}
+  .callout.trigger{cursor:pointer;outline:none;transition:opacity .2s ease;}
+  .callout.trigger:focus-visible .badge-circle{stroke:#f59e0b;stroke-width:3.2;}
+  .callout .badge-circle{transition:fill .18s ease;}
+  .callout.is-hot .badge-circle{fill:#d97706;}
+  .callout.is-hot .cal-title{fill:#0a5f57;}
+  .cal-title{font-size:16px;font-weight:700;fill:#102a3a;letter-spacing:.3px;}
+  .cal-sub{font-size:12.6px;fill:#566b78;letter-spacing:.15px;}
+  .cal-leader{fill:none;stroke:#537082;stroke-width:1.25;stroke-linecap:round;stroke-dasharray:2 4.2;opacity:.9;}
+  .badge-text{font-size:12.4px;font-weight:700;fill:#ffffff;font-family:"Segoe UI","Microsoft YaHei",sans-serif;}
+
+  /* ---------- Content cards ---------- */
+  .content{padding:26px 4px 0;display:flex;flex-direction:column;gap:22px;}
+  .card{
+    background:var(--card);
+    border:1px solid rgba(18,53,74,.09);
+    border-radius:18px;
+    box-shadow:0 8px 26px rgba(17,47,64,.06);
+    padding:22px 24px 24px;
+  }
+  .card-head{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .card-title{
+    margin:0;
+    font-size:19px;
+    font-weight:800;
+    letter-spacing:.01em;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .card-title::before{
+    content:"";
+    width:8px;height:20px;border-radius:3px;
+    background:linear-gradient(180deg,#1a8f82,#0b4d46);
+    display:inline-block;
+  }
+  .card-sub{
+    margin:0;
+    font-size:12.8px;
+    color:var(--muted);
+  }
+  .hint-inline{
+    display:inline-flex;align-items:center;gap:6px;
+    color:#8a5a0b;font-weight:600;
+  }
+  .hint-inline::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber);display:inline-block;}
+
+  /* ---------- BOM table ---------- */
+  .bom-scroll{overflow-x:auto;border-radius:12px;border:1px solid #e4ecef;}
+  table.bom{
+    width:100%;
+    min-width:1020px;
+    border-collapse:separate;
+    border-spacing:0;
+    font-size:13.2px;
+    line-height:1.62;
+  }
+  table.bom thead th{
+    text-align:left;
+    background:#f0f5f6;
+    color:#33505f;
+    font-size:12.3px;
+    font-weight:700;
+    letter-spacing:.04em;
+    padding:10px 12px;
+    white-space:nowrap;
+    border-bottom:1px solid #dfe8eb;
+  }
+  table.bom td{
+    padding:11px 12px;
+    vertical-align:top;
+    border-bottom:1px solid #edf2f3;
+    background:#fff;
+    transition:background .16s ease;
+  }
+  table.bom tbody tr:last-child td{border-bottom:0;}
+  table.bom td.item{font-weight:700;color:#163a4e;white-space:nowrap;}
+  table.bom td.spec{color:#3e5665;}
+  table.bom td.qty,table.bom td.price{white-space:nowrap;font-variant-numeric:tabular-nums;}
+  table.bom td.price{font-weight:700;color:#0b5b53;}
+  table.bom td.use{color:#4a6170;}
+  .num-badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    white-space:nowrap;
+    width:24px;height:24px;
+    border-radius:50%;
+    background:#123a4f;
+    color:#fff;
+    font-size:12px;
+    font-weight:700;
+    font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+    line-height:1;
+    flex:0 0 auto;
+  }
+  .num-badge.opt{background:#fff4df;color:#9a5a06;border:1px solid #e8c88f;width:auto;padding:0 8px;border-radius:999px;font-size:11px;height:22px;}
+  .bom-row{cursor:pointer;outline:none;}
+  .bom-row:hover td,.bom-row.is-hot td{background:#fff8e8;}
+  .bom-row:focus-visible td{background:#fff8e8;box-shadow:inset 0 2px 0 #e0a23a,inset 0 -2px 0 #e0a23a;}
+  .bom-row.optional td{background:#fcfdfd;}
+  .bom-row.optional:hover td,.bom-row.optional.is-hot td{background:#fff8e8;}
+  .tag-opt{
+    display:inline-block;margin-left:6px;padding:0 6px;
+    font-size:10.5px;font-weight:700;color:#9a5a06;
+    background:#fff4df;border:1px solid #ecd4a8;border-radius:5px;
+    vertical-align:1px;white-space:nowrap;
+  }
+  .tag-bought{
+    display:inline-block;margin-left:6px;padding:0 6px;
+    font-size:10.5px;font-weight:700;color:#0b5b53;
+    background:#eaf6f4;border:1px solid #bfe0da;border-radius:5px;
+    vertical-align:1px;white-space:nowrap;
+  }
+
+  /* ---------- Two columns ---------- */
+  .grid-2{display:grid;grid-template-columns:1.22fr .78fr;gap:22px;align-items:stretch;}
+  .steps{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;}
+  .steps li{display:flex;gap:13px;align-items:flex-start;}
+  .step-n{
+    flex:0 0 auto;
+    width:32px;height:32px;border-radius:10px;
+    background:#eef6f5;border:1px solid #cfe4e1;
+    color:var(--teal-deep);
+    font-weight:800;font-size:12.5px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+    margin-top:1px;
+  }
+  .steps .txt{font-size:13.6px;color:#415a69;line-height:1.75;}
+  .steps .txt strong{color:var(--ink);}
+  .steps code,.inline-code{
+    font-family:"Consolas","Cascadia Mono",monospace;
+    font-size:12.3px;
+    background:#eef4f5;
+    padding:1px 5px;
+    border-radius:4px;
+    color:#0b4d46;
+  }
+  .opt-list{display:flex;flex-direction:column;gap:12px;margin-top:4px;}
+  .opt-item{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:12px 13px;
+    border:1px solid #e2ebee;
+    border-radius:13px;
+    background:#fbfdfd;
+    cursor:pointer;
+    outline:none;
+    transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
+  }
+  .opt-item:hover,.opt-item.is-hot{border-color:#e4b36d;background:#fffaf0;box-shadow:0 0 0 3px rgba(245,158,11,.11);}
+  .opt-item:focus-visible{border-color:#e0a23a;box-shadow:0 0 0 3px rgba(245,158,11,.22);}
+  .opt-item svg{flex:0 0 auto;width:66px;height:52px;margin-top:2px;}
+  .opt-item .t{font-weight:700;font-size:13.6px;color:var(--ink);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .opt-item .d{font-size:12.5px;color:#5a6f7c;line-height:1.7;margin-top:2px;}
+  .price-pill{
+    display:inline-block;font-size:11px;font-weight:700;color:#0b5b53;
+    background:#eaf6f4;border:1px solid #c9e5e0;border-radius:6px;padding:0 6px;
+  }
+  .small-note{font-size:12px;color:#6a7f8b;line-height:1.75;margin:13px 0 0;}
+
+  /* ---------- Wiring ---------- */
+  .wiring-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:4px;}
+  .wiring-box{border:1px solid #e4ecef;border-radius:13px;overflow:hidden;background:#fff;}
+  .wiring-box h3{
+    margin:0;padding:10px 14px;
+    font-size:13.5px;font-weight:800;color:#143a4e;
+    background:#f2f7f8;border-bottom:1px solid #e4ecef;
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .wiring-box h3 .sub{font-weight:500;color:#6a7f8b;font-size:11.8px;}
+  table.wire{width:100%;border-collapse:collapse;font-size:12.8px;}
+  table.wire th{
+    text-align:left;padding:8px 13px;font-weight:700;font-size:11.8px;color:#526978;background:#fbfcfc;border-bottom:1px solid #e9eff1;
+  }
+  table.wire td{padding:8px 13px;border-bottom:1px solid #eef3f4;color:#3f5766;vertical-align:top;}
+  table.wire tr:last-child td{border-bottom:0;}
+  table.wire td.pin{font-family:"Consolas","Cascadia Mono","Microsoft YaHei",monospace;font-weight:700;color:#123a4f;white-space:nowrap;}
+  .wire-dot{
+    display:inline-block;width:11px;height:11px;border-radius:50%;
+    margin-right:7px;vertical-align:-1px;border:1px solid rgba(0,0,0,.22);
+  }
+  .wire-dot.red{background:#d64545;}
+  .wire-dot.black{background:#20262c;}
+  .wire-dot.white{background:#ffffff;}
+  .wire-dot.green{background:#2e9e5b;}
+  .warning{
+    margin-top:16px;
+    display:flex;gap:11px;align-items:flex-start;
+    padding:12px 15px;
+    border-radius:12px;
+    background:#fffaf0;
+    border:1px solid #f0dab2;
+    color:#66481f;
+    font-size:12.8px;
+    line-height:1.78;
+  }
+  .warning .mark{
+    flex:0 0 auto;width:20px;height:20px;border-radius:50%;
+    background:#e0a23a;color:#fff;font-weight:800;font-size:12.5px;
+    display:flex;align-items:center;justify-content:center;margin-top:2px;
+    font-family:"Segoe UI",sans-serif;
+  }
+  .warning strong{color:#7a4a09;}
+
+  /* ---------- Footnotes ---------- */
+  .footnotes{
+    margin:18px 4px 0;
+    padding:16px 20px;
+    border-radius:14px;
+    background:rgba(255,255,255,.55);
+    border:1px dashed #c7d7dc;
+    font-size:12.4px;
+    color:#5f7481;
+    line-height:1.85;
+  }
+  .footnotes p{margin:0 0 4px;}
+  .footnotes p:last-child{margin-bottom:0;}
+  .footnotes strong{color:#33505f;}
+  .footnotes a{color:var(--teal-deep);font-weight:600;text-decoration:none;border-bottom:1px dotted #8bb5b0;}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:1040px){
+    .hero{align-items:flex-start;flex-direction:column;gap:14px;}
+    .badges{justify-content:flex-start;}
+    .grid-2{grid-template-columns:1fr;}
+    .wiring-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:640px){
+    body{padding:20px 12px 36px;}
+    .toolbar{padding:12px 14px;gap:10px;}
+    .toolbar-hint{margin-left:0;text-align:left;}
+    .mode-note{padding:8px 14px;}
+    .card{padding:18px 15px 19px;}
+    .content{padding:18px 0 0;}
+  }
+
+  /* ---------- Print ---------- */
+  @page{size:A4 landscape;margin:9mm;}
+  @media print{
+    body{background:#fff;padding:0;font-size:12px;}
+    .page{max-width:none;}
+    .hero{padding-bottom:8px;}
+    .sheet,.card{box-shadow:none;border:1px solid #cfdadd;}
+    .toolbar,.mode-note{display:none !important;}
+    .scene-scroll{overflow:visible;background:#f8fbfa;}
+    #scene{min-width:0;width:100%;}
+    .content{padding-top:12px;gap:12px;}
+    .card{padding:12px 14px 14px;break-inside:avoid;}
+    .bom-scroll{overflow:visible;}
+    table.bom{min-width:0;font-size:10.5px;}
+    table.bom td,table.bom thead th{padding:6px 7px;}
+    .grid-2{grid-template-columns:1.22fr .78fr;gap:12px;}
+    .wiring-grid{grid-template-columns:1fr 1fr;gap:12px;}
+    .footnotes{font-size:10.5px;padding:10px 12px;margin-top:10px;}
+  }
+</style>
+
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="hero-main">
+      <div class="eyebrow">原型实装方案 · 圆形成品秤架 + ESP32-C3 · 单套样机</div>
+      <h1>称重纸张计数装置 <span class="accent">组装示意图</span></h1>
+      <p class="lede">按原型实装的物料绘制：5 kg 圆形成品秤架（配套称重传感器与 HX711）放在加大的刚性底板上，称纸托盘用螺钉固定在上秤盘，ESP32-C3 装在底板右侧露出的接线区；经 USB-C 把重量送入电脑，完成空盘去皮、同批次纸标定、稳定计数与分发留痕。</p>
+    </div>
+    <div class="badges" aria-label="方案要点">
+      <span class="badge-chip"><span class="dot"></span>5 kg 圆形成品秤架</span>
+      <span class="badge-chip">HX711 · 3.3 V 直连</span>
+      <span class="badge-chip">ESP32-C3 · USB-C</span>
+    </div>
+  </header>
+
+  <section class="sheet" aria-label="组装完成后的装置示意图">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="视图模式">
+        <button type="button" class="mode-btn active" data-mode="cutaway" aria-pressed="true">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.4-4.4 6.5-4.4S14.5 8 14.5 8s-2.4 4.4-6.5 4.4S1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.1" fill="currentColor"/></svg>
+          内部透视
+        </button>
+        <button type="button" class="mode-btn" data-mode="solid" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.4" width="12" height="11.2" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 6h6M5 8.6h6M5 11.2h3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          放纸外观
+        </button>
+      </div>
+      <div class="toolbar-hint"><span class="pulse"></span>悬停或点击下方物料清单，可在图中高亮对应部件；点击空白处取消锁定</div>
+    </div>
+    <div class="mode-note" id="modeNote"><strong>内部透视：</strong>圆形成品秤架与托盘以半透明绘制，能看到上秤盘、下固定盘、内置的传感器与 HX711，以及托盘固定螺钉和大底板固定螺钉；橙色虚线表示纸堆重力经托盘传到上秤盘的中心加载点。</div>
+
+    <div class="scene-scroll">
+      <svg id="scene" class="mode-cutaway" viewBox="0 0 1280 760" role="img" aria-labelledby="sceneTitle sceneDesc">
+        <title id="sceneTitle">称重纸张计数装置组装示意图：圆形成品秤架 + 加大底板 + 固定托盘 + ESP32-C3</title>
+        <desc id="sceneDesc">等轴测组装图：最下方是四只防滑脚垫和约 440×440 毫米的加大刚性底板；底板中央放着 5 千克圆形成品秤架，透明亚克力上下盘内可见称重传感器与 HX711；300×400 毫米称纸托盘用四颗螺钉固定在上秤盘上，待数纸堆居中放在托盘上；ESP32-C3 主控板固定在底板右侧露出的区域，经四根杜邦线接 HX711，USB-C 数据线连到电脑。</desc>
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fbfdfc"/><stop offset="1" stop-color="#ecf4f3"/>
+          </linearGradient>
+          <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.15" fill="#8eb2b5" opacity=".34"/>
+          </pattern>
+
+          <linearGradient id="baseTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#45617a"/><stop offset=".55" stop-color="#2f475b"/><stop offset="1" stop-color="#243a4c"/>
+          </linearGradient>
+          <linearGradient id="baseRight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#223a4c"/><stop offset="1" stop-color="#142736"/>
+          </linearGradient>
+          <linearGradient id="baseLeft" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1a2e3f"/><stop offset="1" stop-color="#0d1d2a"/>
+          </linearGradient>
+
+          <linearGradient id="clearTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f6feff"/><stop offset=".48" stop-color="#c3e6ea"/><stop offset="1" stop-color="#93c9cf"/>
+          </linearGradient>
+          <linearGradient id="clearSide" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#87c0c7"/><stop offset="1" stop-color="#4e8a94"/>
+          </linearGradient>
+
+          <linearGradient id="trayTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f8fffe"/><stop offset=".45" stop-color="#d8efef"/><stop offset="1" stop-color="#b5dbde"/>
+          </linearGradient>
+          <linearGradient id="trayRight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9fc9cd"/><stop offset="1" stop-color="#72a5ad"/>
+          </linearGradient>
+          <linearGradient id="trayLeft" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#85b6bc"/><stop offset="1" stop-color="#5a939b"/>
+          </linearGradient>
+
+          <linearGradient id="paperTop" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fffefb"/><stop offset="1" stop-color="#f0e8d8"/>
+          </linearGradient>
+
+          <linearGradient id="metalTop" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#f8fafc"/><stop offset=".45" stop-color="#d6e0e8"/><stop offset="1" stop-color="#b5c5d1"/>
+          </linearGradient>
+          <linearGradient id="metalRight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a9bac7"/><stop offset="1" stop-color="#8095a5"/>
+          </linearGradient>
+          <linearGradient id="metalLeft" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8497a6"/><stop offset="1" stop-color="#647888"/>
+          </linearGradient>
+
+          <linearGradient id="pcbGreen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#43ad76"/><stop offset="1" stop-color="#218257"/>
+          </linearGradient>
+          <linearGradient id="pcbDark" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#574d87"/><stop offset="1" stop-color="#2e2650"/>
+          </linearGradient>
+          <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d3dde5"/><stop offset="1" stop-color="#a9b9c6"/>
+          </linearGradient>
+          <linearGradient id="usbMetal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f5f8fa"/><stop offset="1" stop-color="#b6c4cf"/>
+          </linearGradient>
+
+          <linearGradient id="laptopShell" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2a4055"/><stop offset="1" stop-color="#0f2233"/>
+          </linearGradient>
+          <linearGradient id="laptopDeck" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e1e8ee"/><stop offset="1" stop-color="#b6c4d0"/>
+          </linearGradient>
+
+          <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="11"/>
+          </filter>
+          <filter id="cableShadow" x="-10%" y="-30%" width="120%" height="160%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+
+          <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#d97706"/>
+          </marker>
+
+          <clipPath id="screenClip">
+            <rect x="1070" y="242" width="164" height="124" rx="5"/>
+          </clipPath>
+        </defs>
+        <g id="world"></g>
+      </svg>
+    </div>
+  </section>
+
+  <main class="content">
+
+    <section class="card" aria-label="物料清单">
+      <div class="card-head">
+        <h2 class="card-title">物料清单（原型实装方案）</h2>
+        <p class="card-sub"><span class="hint-inline">悬停或点击第 1–6 项，高亮图中对应部件</span>　·　第 7–8 项为选配，不计入基本组装</p>
+      </div>
+      <div class="bom-scroll">
+        <table class="bom">
+          <colgroup>
+            <col style="width:70px"><col style="width:186px"><col><col style="width:56px"><col style="width:96px"><col style="width:262px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">编号</th>
+              <th scope="col">物料</th>
+              <th scope="col">规格 / 说明</th>
+              <th scope="col">数量</th>
+              <th scope="col">参考价</th>
+              <th scope="col">在装置中的位置 / 作用</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="bom-row trigger" data-key="scale" tabindex="0">
+              <td><span class="num-badge">1</span></td>
+              <td class="item">圆形秤架总成<span class="tag-bought">实装</span></td>
+              <td class="spec">5 kg 圆形成品秤架（已组装）：称重传感器 + HX711 采集模块 + 透明亚克力上下盘，盘径 Ø100 mm、亚克力厚 3.5 mm</td>
+              <td class="qty">1 套</td>
+              <td class="price">¥15.4</td>
+              <td class="use">放在加大底板正中央：<strong>下固定盘</strong>用螺钉锁在加大底板上；<strong>上秤盘</strong>随纸堆微动，托盘只用螺钉固定在它上面。HX711 随套件配套（图中示意在盘内，实物位置以实物为准），用 4P 杜邦线接 ESP32-C3</td>
+            </tr>
+            <tr class="bom-row trigger" data-key="esp32" tabindex="0">
+              <td><span class="num-badge">2</span></td>
+              <td class="item">ESP32-C3 主板<span class="tag-bought">实装</span></td>
+              <td class="spec">ESP32-C3 SuperMini 开发板，焊好排针版本，原生 USB-C，3.3 V 逻辑</td>
+              <td class="qty">1</td>
+              <td class="price">¥12.04</td>
+              <td class="use">放在加大底板右侧露出的接线区（托盘投影之外），USB-C 口朝外；读 HX711 并每 0.1 s 通过原生 USB 向电脑发送 <code class="inline-code" style="white-space:nowrap">W,克数</code></td>
+            </tr>
+            <tr class="bom-row trigger" data-key="tray" tabindex="0">
+              <td><span class="num-badge">3</span></td>
+              <td class="item">称纸托盘</td>
+              <td class="spec">约 300×400 mm 刚性平板，5 mm 亚克力或 PVC 发泡板；自重约 0.5–0.75 kg</td>
+              <td class="qty">1</td>
+              <td class="price">约 25–50</td>
+              <td class="use">居中共点放在圆秤架上秤盘上方，用 4 颗沉头螺钉 + 垫柱锁在原上秤盘的可用孔位；四周不得碰下盘、加大底板、HX711 或 ESP32</td>
+            </tr>
+            <tr class="bom-row trigger" data-key="base" tabindex="0">
+              <td><span class="num-badge">4</span></td>
+              <td class="item">加大底板与脚垫</td>
+              <td class="spec">约 440×440×12 mm 刚性板（PVC 发泡板、亚克力或薄铝板均可）+ 4 只防滑橡胶脚垫</td>
+              <td class="qty">1 套</td>
+              <td class="price">约 25–50</td>
+              <td class="use">最下层支撑：比 300×400 托盘四周多出约 20–70 mm；它只与圆秤架下盘固定，不参与称重；脚垫找平、防滑、减振</td>
+            </tr>
+            <tr class="bom-row trigger" data-key="fasteners" tabindex="0">
+              <td><span class="num-badge">5</span></td>
+              <td class="item">固定螺钉与垫柱</td>
+              <td class="spec">M3 / M4 沉头螺钉、螺母、尼龙垫柱、平垫圈与弹垫；亚克力开孔先钻小孔</td>
+              <td class="qty">1 套</td>
+              <td class="price">约 5–15</td>
+              <td class="use">分两组：<strong>上</strong>——托盘 ↔ 上秤盘（4 处）；<strong>下</strong>——圆秤架下盘 ↔ 加大底板（3–4 处）。只锁亚克力盘或原装可用孔位，<strong>不得拧进传感器本体</strong></td>
+            </tr>
+            <tr class="bom-row trigger" data-key="cable" tabindex="0">
+              <td><span class="num-badge">6</span></td>
+              <td class="item">USB-C 数据线</td>
+              <td class="spec">支持数据传输（不是仅充电线），长度约 0.5–1 m</td>
+              <td class="qty">1</td>
+              <td class="price">约 5–10</td>
+              <td class="use">ESP32-C3 原生 USB 口 → 电脑 USB 口；同时为装置供电并把称重读数送到电脑；线留松弛，不拉拽秤体</td>
+            </tr>
+            <tr class="bom-row optional trigger" data-key="guard" tabindex="0">
+              <td><span class="num-badge opt">选配</span></td>
+              <td class="item">防风罩<span class="tag-opt">选配</span></td>
+              <td class="spec">透明亚克力罩，敞底，避开门窗和空调风口</td>
+              <td class="qty">1</td>
+              <td class="price">20–40</td>
+              <td class="use">罩在装置外侧；现场有气流或人员走动带风时建议加，读数会明显更稳（主图未绘出）</td>
+            </tr>
+            <tr class="bom-row optional trigger" data-key="weights" tabindex="0">
+              <td><span class="num-badge opt">选配</span></td>
+              <td class="item">校准砝码<span class="tag-opt">选配</span></td>
+              <td class="spec">如 1 kg 或 2 kg M1 级砝码，按 5 kg 量程选用</td>
+              <td class="qty">1 套</td>
+              <td class="price">30–60</td>
+              <td class="use">只用于核对固件 <code class="inline-code">COUNTS_PER_GRAM</code> 的读数线性，<strong>不是</strong>电脑端计数标定的必需件；用约 100 张同批次纸即可完成计数标定（主图未绘出）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small-note"><strong>参考价：</strong>5 kg 圆形秤架约 ¥15.4、ESP32‑C3 SuperMini（焊好排针）约 ¥12.04，<strong>还需配：</strong>称纸托盘、加大底板与脚垫、固定螺钉/垫柱、USB‑C 数据线。表中价格均为参考价（随渠道、批次与时间变动），整套约 90–150 元（不含电脑与选配），以实际采购为准。</p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card" aria-label="装配顺序">
+        <div class="card-head">
+          <h2 class="card-title">装配顺序（圆形成品秤架 + ESP32-C3）</h2>
+          <p class="card-sub">先固定下盘，再锁托盘；托盘只能跟着上秤盘动</p>
+        </div>
+        <ol class="steps">
+          <li><span class="step-n">01</span><div class="txt"><strong>装脚垫，把圆秤架固定到大底板上。</strong>在大底板四角装 4 只防滑脚垫；把成品圆秤架放在底板正中央，用 3–4 颗螺钉只把它的<strong>下固定盘</strong>锁在大底板上。不要碰、不要拆传感器；上秤盘必须保持能自由微动。</div></li>
+          <li><span class="step-n">02</span><div class="txt"><strong>接 HX711 与 ESP32-C3，刷固件。</strong>断 USB 后按 3.3 V 接：<code>VCC→3V3</code>、<code>GND→GND</code>、<code>DT/DOUT→GPIO4</code>、<code>SCK→GPIO5</code>（以 HX711 丝印为准）。把 ESP32-C3 固定在底板右侧露出的接线区，USB-C 口朝外，接电脑刷入固件。</div></li>
+          <li><span class="step-n">03</span><div class="txt"><strong>用螺钉把托盘固定到上秤盘。</strong>托盘居中放在圆秤架上秤盘正上方，用 4 颗沉头螺钉 + 尼龙垫柱锁在上秤盘的可用孔位/亚克力盘上；亚克力先打小孔，加平垫圈，<strong>不要拧太紧</strong>。托盘与下盘、大底板、HX711 和模块四周留 ≥3 mm 间隙，绝不能同时锁到大底板或底座上；没有合适孔位时先加一块转接板。</div></li>
+          <li><span class="step-n">04</span><div class="txt"><strong>接 USB-C，放平稳后预热。</strong>数据线一头接 ESP32 的原生 USB-C 口、一头接电脑；把大底板放在水平坚硬的台面，避开风口、打印机和主机振动源。上电预热 10–15 分钟，线缆留松弛并固定。</div></li>
+          <li><span class="step-n">05</span><div class="txt"><strong>空盘去皮，再用约 100 张同批次纸标定。</strong>打开电脑上的计数程序并连接串口，先“空盘去皮”，再放约 100 张同规格、同批次参考纸，执行“标定并保存”。</div></li>
+          <li><span class="step-n">06</span><div class="txt"><strong>复核后再分发使用。</strong>用同一批纸分别称 30、100、300、500 张，确认读数稳定、张数可靠；正式分发前重新空盘去皮，每次记录自动追加到分发记录表，异常时人工复核。</div></li>
+        </ol>
+      </section>
+
+      <section class="card" aria-label="选配件">
+        <div class="card-head">
+          <h2 class="card-title">选配件（不影响基本组装）</h2>
+        </div>
+        <div class="opt-list">
+          <div class="opt-item trigger" data-key="guard" tabindex="0" role="button" aria-label="防风罩，选配">
+            <svg viewBox="0 0 72 56" aria-hidden="true">
+              <rect x="8" y="46" width="56" height="5" rx="2.2" fill="#1d3547"/>
+              <rect x="21" y="34" width="30" height="6" rx="1.6" fill="#aebfcb"/>
+              <path d="M11 45 V22 Q11 9 25 9 H47 Q61 9 61 22 V45" fill="rgba(127,201,204,.20)" stroke="#2c8a8c" stroke-width="2.2" stroke-dasharray="4.5 3.2" stroke-linecap="round"/>
+              <path d="M18 26 L27 15" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+              <path d="M48 15 L55 22" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+            </svg>
+            <div>
+              <div class="t">防风罩 <span class="price-pill">20–40 元</span> <span class="tag-opt">选配</span></div>
+              <div class="d">透明亚克力罩，敞底，罩在装置外侧并避开门窗、空调风口。现场有气流或人员走动带风时建议加装，读数会明显更稳。</div>
+            </div>
+          </div>
+          <div class="opt-item trigger" data-key="weights" tabindex="0" role="button" aria-label="校准砝码，选配">
+            <svg viewBox="0 0 72 56" aria-hidden="true">
+              <rect x="7" y="45" width="58" height="5" rx="2.2" fill="#1d3547"/>
+              <path d="M22 22 Q22 12 30 12 H42 Q50 12 50 22" fill="none" stroke="#647b8d" stroke-width="4" stroke-linecap="round"/>
+              <rect x="17" y="22" width="38" height="24" rx="4.5" fill="#647b8d" stroke="#3b5162" stroke-width="1.4"/>
+              <rect x="20" y="25" width="7" height="18" rx="2.5" fill="#93a8b8" opacity=".55"/>
+              <text x="36" y="38" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">1 kg</text>
+            </svg>
+            <div>
+              <div class="t">校准砝码 <span class="price-pill">30–60 元</span> <span class="tag-opt">选配</span></div>
+              <div class="d">1 kg 或 2 kg 的 M1 级砝码，只用于核对固件 <code class="inline-code">COUNTS_PER_GRAM</code> 和读数线性；电脑端“约 100 张纸”的计数标定不需要砝码。</div>
+            </div>
+          </div>
+        </div>
+        <p class="small-note"><strong>工作载荷提醒：</strong>5 kg 是总额定载荷（含托盘自重）。300×400×5 mm 亚克力托盘约 0.7 kg，留给纸张约 4.2–4.3 kg，约合 A4 80 g 纸 840 张。不要用手按压托盘或堆放重物；托盘、螺钉和垫柱的总重增加会相应减少可称张数。</p>
+      </section>
+    </div>
+
+    <section class="card" aria-label="接线速查">
+      <div class="card-head">
+        <h2 class="card-title">接线速查（3.3 V 直连，卖家已确认）</h2>
+        <p class="card-sub">线色与模块丝印可能因批次不同而变化，均以实物标签和 HX711 丝印为准</p>
+      </div>
+      <div class="wiring-grid">
+        <div class="wiring-box">
+          <h3>传感器 → HX711 <span class="sub">圆秤架内置；A 通道四线色序</span></h3>
+          <table class="wire">
+            <thead><tr><th>传感器线色</th><th>HX711 端子</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td><span class="wire-dot red"></span>红</td><td class="pin">E+ / AVDD</td><td>电桥激励正</td></tr>
+              <tr><td><span class="wire-dot black"></span>黑</td><td class="pin">E− / GND</td><td>电桥激励负</td></tr>
+              <tr><td><span class="wire-dot white"></span>白</td><td class="pin">A−</td><td>差分输入负</td></tr>
+              <tr><td><span class="wire-dot green"></span>绿</td><td class="pin">A+</td><td>差分输入正</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="wiring-box">
+          <h3>HX711 → ESP32-C3 <span class="sub">3.3 V 逻辑；B+ / B− 不接</span></h3>
+          <table class="wire">
+            <thead><tr><th>HX711 引脚</th><th>ESP32-C3 引脚</th><th>作用 / 要点</th></tr></thead>
+            <tbody>
+              <tr><td class="pin">VCC / VDD</td><td class="pin">3V3</td><td><strong>接 3.3 V，不要接 5 V</strong></td></tr>
+              <tr><td class="pin">GND</td><td class="pin">GND</td><td>共地</td></tr>
+              <tr><td class="pin">DT / DOUT</td><td class="pin">GPIO4</td><td>数据输出（默认引脚，可在固件顶部修改）</td></tr>
+              <tr><td class="pin">SCK / PD_SCK</td><td class="pin">GPIO5</td><td>时钟（默认引脚，可在固件顶部修改）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="warning">
+        <span class="mark">!</span>
+        <div><strong>接线和固定前请核对：</strong>本方案已与卖家确认 HX711 可 3.3 V 直接接 ESP32-C3；VCC 仍接 <strong>3V3</strong>，不要接 5V，改线前先断开 USB。HX711 到主控的 4P 杜邦线按板子丝印 <code class="inline-code">VCC / GND / DT / SCK</code> 一一对应，不要按线色猜。传感器到 HX711 的线若已随圆秤架装好不必重接；若自行重接或读数方向相反：按商家说明，少数出厂白、绿线相反，对调白绿即可。托盘螺钉只拧在亚克力盘/原装可用孔位，<strong>绝不能拧进传感器本体，也不能把托盘锁到大底板或下盘上</strong>。串口波特率 <code class="inline-code">115200</code>，固件库为 Arduino 的 <strong>HX711 by Bogdan Necula</strong>。</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footnotes">
+    <p><strong>示意图说明：</strong>本图按原型实装的“5 kg 圆形成品秤架 + ESP32‑C3 SuperMini”绘制：圆盘直径约 100 mm（亚克力 3.5 mm），下方加大底板按约 440×440 mm 绘制，称纸托盘按 300×400 mm 绘制。圆秤架、传感器、HX711、螺钉、模块与线缆按便于辨识做了放大或示意处理，不是加工图；图中把 HX711 与部分走线画在圆盘内仅为透视示意，实物安装位置以实物为准。原上秤盘的可用固定孔位、可容纳的垫柱高度和原装螺钉规格以实物为准，没有合适孔位时先加转接板，不要自行在传感器本体上钻孔。托盘必须只固定到上秤盘，并保证它只通过上秤盘把重力传给内置传感器，不碰下盘、大底板、电子模块或桌面。上方“内部透视”可查看内部走线，“放纸外观”展示实际放纸时的外观。</p>
+    <p><strong>配套资料：</strong><a href="design.md">设计文档</a>（原理、精度核算、验收计划）　·　<a href="../README.md">README</a>（软件使用与接线）　·　<a href="../firmware/paper_scale_usb/paper_scale_usb.ino">firmware/paper_scale_usb/paper_scale_usb.ino</a>（下位机固件）</p>
+    <p><strong>边界提醒：</strong>图中结构用于说明装配关系和接线，不是机加工 / 钣金尺寸图；作者已将固件烧录到 ESP32-C3 + HX711 + 5 kg 称重传感器实物上并实测通过，但尚未形成系统性的实物精度验收报告，称重结果为估算值。实测精度取决于机械安装、环境、去皮与稳定判定；本工具用于同规格、同批次纸堆的计数辅助与分发留痕，不替代人工复核和签收，不构成计量认证，正式使用前请先做 100 / 300 / 500 张重复性实测。</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============================================================
+     等轴测投影与绘图辅助
+     X 轴向右前，Y 轴向左前，Z 轴向上；单位 mm（示意）
+     ============================================================ */
+  const S = 0.82;
+  const C = Math.cos(Math.PI / 6) * S;
+  const K = 0.5 * S;
+  const OX = 470;
+  const OY = 150;
+  const R = n => Math.round(n * 100) / 100;
+  const P = (x, y, z = 0) => [OX + (x - y) * C, OY + (x + y) * K - z * S];
+
+  const pts = arr => arr.map(p => R(p[0]) + ',' + R(p[1])).join(' ');
+  const poly = (points, attrs) => '<polygon points="' + pts(points) + '" ' + attrs + '/>';
+
+  function faces(x0, x1, y0, y1, z0, z1) {
+    return {
+      top: [P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)],
+      right: [P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)],
+      left: [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)]
+    };
+  }
+
+  const boxStroke = 'stroke="#0b2536" stroke-opacity=".35" stroke-width="1.2" stroke-linejoin="round"';
+  function box(x0, x1, y0, y1, z0, z1, fills, attrs) {
+    const f = faces(x0, x1, y0, y1, z0, z1);
+    const a = attrs || boxStroke;
+    return poly(f.left, 'fill="' + fills[2] + '" ' + a) +
+           poly(f.right, 'fill="' + fills[1] + '" ' + a) +
+           poly(f.top, 'fill="' + fills[0] + '" ' + a);
+  }
+
+  function topEllipse(x, y, z, r, attrs) {
+    const c = P(x, y, z);
+    return '<ellipse cx="' + R(c[0]) + '" cy="' + R(c[1]) + '" rx="' + R(r * Math.SQRT2 * C) + '" ry="' + R(r * Math.SQRT2 * K) + '" ' + attrs + '/>';
+  }
+
+  function rectTop(x0, x1, y0, y1, z, attrs) {
+    return poly([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], attrs);
+  }
+
+  // 圆盘（短圆柱）：先底圈 + 侧壁，再顶面
+  function disc(x, y, zTop, thickness, r, style) {
+    const lt = P(x, y, zTop);
+    const lb = P(x, y, zTop - thickness);
+    const rx = r * Math.SQRT2 * C;
+    const ry = r * Math.SQRT2 * K;
+    const top = style.top || 'fill="url(#clearTop)" stroke="#2b6872" stroke-width="1.5"';
+    const side = style.side || 'fill="url(#clearSide)"';
+    const edge = style.edge || 'fill="none" stroke="#285e68" stroke-opacity=".55" stroke-width="1.2"';
+    return '<ellipse cx="' + R(lb[0]) + '" cy="' + R(lb[1]) + '" rx="' + R(rx) + '" ry="' + R(ry) + '" ' + side + ' ' + edge + '/>' +
+           '<rect x="' + R(lt[0] - rx) + '" y="' + R(lt[1]) + '" width="' + R(2 * rx) + '" height="' + R(lb[1] - lt[1]) + '" ' + side + '/>' +
+           '<line x1="' + R(lt[0] - rx) + '" y1="' + R(lt[1]) + '" x2="' + R(lt[0] - rx) + '" y2="' + R(lb[1]) + '" stroke="#285e68" stroke-opacity=".32" stroke-width="1"/>' +
+           '<line x1="' + R(lt[0] + rx) + '" y1="' + R(lt[1]) + '" x2="' + R(lt[0] + rx) + '" y2="' + R(lb[1]) + '" stroke="#285e68" stroke-opacity=".32" stroke-width="1"/>' +
+           '<ellipse cx="' + R(lt[0]) + '" cy="' + R(lt[1]) + '" rx="' + R(rx) + '" ry="' + R(ry) + '" ' + top + '/>';
+  }
+
+  // Catmull-Rom → 三次贝塞尔，用于平滑走线
+  function smoothPath(points, tension) {
+    const t = (tension === undefined) ? 0.9 : tension;
+    const n = points.length;
+    let d = 'M ' + R(points[0][0]) + ' ' + R(points[0][1]);
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = points[i - 1] || points[i];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t / 6, p1[1] + (p2[1] - p0[1]) * t / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t / 6, p2[1] - (p3[1] - p1[1]) * t / 6];
+      d += ' C ' + R(c1[0]) + ' ' + R(c1[1]) + ', ' + R(c2[0]) + ' ' + R(c2[1]) + ', ' + R(p2[0]) + ' ' + R(p2[1]);
+    }
+    return d;
+  }
+
+  function cubicAt(p0, c1, c2, p1, t) {
+    const u = 1 - t;
+    return [
+      u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p1[0],
+      u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p1[1]
+    ];
+  }
+
+  let html = '';
+
+  /* ---------- 背景 ---------- */
+  html += '<rect width="1280" height="760" fill="url(#bg)"/>';
+  html += '<rect width="1280" height="760" fill="url(#dots)"/>';
+
+  /* ---------- 桌面阴影 ---------- */
+  html += '<g filter="url(#shadow)" opacity=".24">' +
+          poly([P(0, 0, 0), P(440, 0, 0), P(440, 440, 0), P(0, 440, 0)], 'fill="#0c2536" transform="translate(12 17)"') +
+          '</g>';
+
+  /* ---------- 4. 加大底板 + 防滑脚垫（base） ---------- */
+  let feetSvg = '';
+  [[30, 30], [410, 30], [410, 410], [30, 410]].forEach(function(pos) {
+    feetSvg += disc(pos[0], pos[1], 10, 10, 15, {
+      top: 'fill="#263a4c" stroke="#0b1a26" stroke-width="1.2"',
+      side: 'fill="#152633"',
+      edge: 'fill="none" stroke="#0b1a26" stroke-opacity=".6" stroke-width="1"'
+    });
+  });
+  html += '<g id="feet" class="part" data-parts="base">' + feetSvg + '</g>';
+
+  let baseSvg = box(0, 440, 0, 440, 10, 24,
+                    ['url(#baseTop)', 'url(#baseRight)', 'url(#baseLeft)'],
+                    'stroke="#0b2536" stroke-opacity=".55" stroke-width="1.4" stroke-linejoin="round"');
+  baseSvg += poly([P(9, 9, 24.08), P(431, 9, 24.08), P(431, 431, 24.08), P(9, 431, 24.08)],
+                  'fill="none" stroke="#d5e6ee" stroke-opacity=".25" stroke-width="1.1"');
+  // 底板边缘高光
+  baseSvg += '<line x1="' + R(P(440, 0, 24)[0]) + '" y1="' + R(P(440, 0, 24)[1]) + '" x2="' + R(P(440, 440, 24)[0]) + '" y2="' + R(P(440, 440, 24)[1]) + '" stroke="#9fb9c9" stroke-opacity=".45" stroke-width="1.2"/>';
+  html += '<g id="base" class="part" data-parts="base">' + baseSvg + '</g>';
+
+  /* ---------- 1. 圆形秤架总成：透明上、下盘（scale） ---------- */
+  let lower = disc(220, 220, 29, 5, 48, {
+    top: 'fill="url(#clearTop)" fill-opacity=".60" stroke="#2c6b75" stroke-width="1.6"',
+    side: 'fill="#5d9aa4" fill-opacity=".58"',
+    edge: 'fill="none" stroke="#215560" stroke-opacity=".55" stroke-width="1.2"'
+  });
+  lower += topEllipse(220, 220, 29.04, 42, 'fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"');
+  lower += topEllipse(220, 220, 29.05, 30, 'fill="none" stroke="#d9f3f5" stroke-opacity=".32" stroke-width="1" stroke-dasharray="3 5"');
+
+  let pan = disc(220, 220, 58, 4, 48, {
+    top: 'fill="url(#clearTop)" fill-opacity=".36" stroke="#2b7883" stroke-width="1.7"',
+    side: 'fill="#5e9ea9" fill-opacity=".52"',
+    edge: 'fill="none" stroke="#235d68" stroke-opacity=".55" stroke-width="1.2"'
+  });
+  pan += topEllipse(220, 220, 58.04, 47, 'fill="none" stroke="#ffffff" stroke-opacity=".9" stroke-width="1.1"');
+  pan += topEllipse(220, 220, 58.05, 40, 'fill="none" stroke="#2d7a85" stroke-opacity=".38" stroke-width=".9" stroke-dasharray="3 5"');
+  html += '<g id="scale" class="part" data-parts="scale">' + lower + pan + '</g>';
+
+  /* ---------- 3. 称纸托盘（tray） ---------- */
+  let traySvg = box(70, 370, 20, 420, 58.5, 63.5,
+                    ['url(#trayTop)', 'url(#trayRight)', 'url(#trayLeft)'],
+                    'stroke="#215b65" stroke-width="1.9" stroke-linejoin="round"');
+  traySvg += poly([P(80, 30, 63.6), P(360, 30, 63.6), P(360, 410, 63.6), P(80, 410, 63.6)],
+                  'fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="1.4"');
+  // 亚克力高光带
+  traySvg += poly([P(120, 420, 63.68), P(145, 420, 63.68), P(315, 20, 63.68), P(290, 20, 63.68)],
+                  'fill="#ffffff" fill-opacity=".22"');
+  traySvg += poly([P(175, 420, 63.68), P(185, 420, 63.68), P(355, 20, 63.68), P(345, 20, 63.68)],
+                  'fill="#ffffff" fill-opacity=".15"');
+  // 上秤盘投影位置（虚线圆）与定位十字
+  traySvg += topEllipse(220, 220, 63.64, 48, 'fill="none" stroke="#1f6f78" stroke-opacity=".42" stroke-width="1.2" stroke-dasharray="4 4"');
+  traySvg += '<path d="M ' + R(P(204, 220, 63.66)[0]) + ' ' + R(P(204, 220, 63.66)[1]) + ' L ' + R(P(236, 220, 63.66)[0]) + ' ' + R(P(236, 220, 63.66)[1]) +
+             ' M ' + R(P(220, 204, 63.66)[0]) + ' ' + R(P(220, 204, 63.66)[1]) + ' L ' + R(P(220, 236, 63.66)[0]) + ' ' + R(P(220, 236, 63.66)[1]) +
+             '" stroke="#1f6f78" stroke-opacity=".5" stroke-width="1.4" stroke-linecap="round"/>';
+  traySvg += topEllipse(220, 220, 63.67, 3.4, 'fill="none" stroke="#1f6f78" stroke-opacity=".6" stroke-width="1.2"');
+  html += '<g id="tray" class="part" data-parts="tray">' + traySvg + '</g>';
+
+  /* ---------- 待数纸堆（示意，不属于 BOM） ---------- */
+  let paperSvg = box(110, 330, 70, 370, 63.5, 85.5,
+                     ['url(#paperTop)', '#efe4cf', '#d9ccb3'],
+                     'stroke="#a89674" stroke-width="1.2" stroke-linejoin="round"');
+  for (let z = 66; z < 84.8; z += 2.2) {
+    paperSvg += '<path d="M ' + R(P(330, 70, z)[0]) + ' ' + R(P(330, 70, z)[1]) + ' L ' + R(P(330, 370, z)[0]) + ' ' + R(P(330, 370, z)[1]) +
+                ' M ' + R(P(110, 370, z)[0]) + ' ' + R(P(110, 370, z)[1]) + ' L ' + R(P(330, 370, z)[0]) + ' ' + R(P(330, 370, z)[1]) +
+                '" stroke="#a89674" stroke-opacity=".5" stroke-width=".85"/>';
+  }
+  // 顶面印刷版式示意
+  paperSvg += rectTop(118, 322, 74, 366, 85.56, 'fill="none" stroke="#c0ae8f" stroke-opacity=".8" stroke-width="1"');
+  paperSvg += rectTop(126, 318, 88, 91.6, 85.6, 'fill="#c15b50" fill-opacity=".55"');
+  paperSvg += rectTop(126, 318, 98, 103, 85.6, 'fill="#3f586b" fill-opacity=".62"');
+  paperSvg += rectTop(175, 265, 109, 113, 85.6, 'fill="#6f8796" fill-opacity=".55"');
+  const bodyLines = [
+    [124, 300], [134, 300], [144, 300], [154, 300],
+    [168, 300], [178, 300], [188, 300], [198, 300], [208, 300],
+    [222, 300], [232, 300], [242, 300], [252, 300],
+    [266, 300], [276, 300], [286, 300], [296, 300], [306, 264]
+  ];
+  bodyLines.forEach(function(r, idx) {
+    paperSvg += rectTop(126, r[1], r[0], r[0] + 2.5, 85.61, 'fill="#708793" fill-opacity="' + (idx === 17 ? '.55' : '.42') + '"');
+  });
+  paperSvg += rectTop(126, 158, 98, 103, 85.65, 'fill="#c15b50" fill-opacity=".55"');
+  html += '<g id="paper">' + paperSvg + '</g>';
+
+  /* ---------- 圆秤架内部透视层（仅“内部透视”显示，盖在透明托盘之上保持清晰） ---------- */
+  // HX711 模块（位于圆盘内，示意放大）
+  let hxSvg = box(190, 228, 182, 200, 29.3, 31.5,
+                  ['url(#pcbGreen)', '#18573f', '#114332'], 'stroke="#0b3324" stroke-width="1.2" stroke-linejoin="round"');
+  hxSvg += rectTop(193, 225, 185, 197, 31.54, 'fill="none" stroke="#d7f6e3" stroke-opacity=".32" stroke-width=".8"');
+  [[194, 185], [224, 185], [194, 197], [224, 197]].forEach(function(h) {
+    hxSvg += topEllipse(h[0], h[1], 31.55, 1.3, 'fill="#0c2a1d" fill-opacity=".85"');
+  });
+  hxSvg += box(201, 217, 188, 196, 31.5, 33.6,
+               ['#27333e', '#101922', '#0b1219'], 'stroke="#050b10" stroke-width=".8" stroke-linejoin="round"');
+  for (let xx = 203; xx <= 214; xx += 3.5) {
+    hxSvg += rectTop(xx, xx + 1.2, 186.5, 188, 31.8, 'fill="#cbd5e1"') +
+             rectTop(xx, xx + 1.2, 196, 197.5, 31.8, 'fill="#cbd5e1"');
+  }
+  hxSvg += box(220, 225, 186, 190, 31.5, 32.8,
+               ['#d9bd91', '#b4976d', '#9d8260'], 'stroke="#7e6745" stroke-width=".5"');
+  hxSvg += box(198, 200, 190, 193, 31.5, 32.3,
+               ['#334155', '#1e293b', '#17202c'], 'stroke="#0f172a" stroke-width=".4"');
+  // 4 针输出排针
+  hxSvg += box(224, 230, 183, 199, 31.5, 34.4,
+               ['#1f2937', '#111827', '#0b1220'], 'stroke="#070c14" stroke-width=".7" stroke-linejoin="round"');
+  for (let i = 0; i < 4; i++) {
+    hxSvg += topEllipse(227.5, 185.6 + i * 3.7, 34.45, 1.15, 'fill="#fbbf24" stroke="#92400e" stroke-width=".4"');
+  }
+
+  // 传感器四色线（红/黑/白/绿）
+  const loadWireColors = ['#c94848', '#20262c', '#f6f7f7', '#2c9757'];
+  let loadWires = '';
+  for (let i = 0; i < 4; i++) {
+    const a = P(164, 214 + i * 2.0, 39);
+    const b = P(191.5, 185.5 + i * 3.0, 32.4);
+    const c1 = [a[0] - 12 + i * 1.2, a[1] + 15 + i * 1.3];
+    const c2 = [b[0] - 15, b[1] + 8 - i * 1.0];
+    const d = 'M ' + R(a[0]) + ' ' + R(a[1]) + ' C ' + R(c1[0]) + ' ' + R(c1[1]) + ', ' + R(c2[0]) + ' ' + R(c2[1]) + ', ' + R(b[0]) + ' ' + R(b[1]);
+    loadWires += '<path d="' + d + '" fill="none" stroke="#17304a" stroke-opacity=".22" stroke-width="3.6" stroke-linecap="round"/>' +
+                 '<path d="' + d + '" fill="none" stroke="' + loadWireColors[i] + '" stroke-width="1.9" stroke-linecap="round"/>';
+  }
+
+  // 称重传感器、固定端垫块与加载柱
+  let sensorSvg = box(162, 180, 206, 234, 29, 36,
+                      ['#c3d1dc', '#8da2b4', '#758c9e'], 'stroke="#385063" stroke-width="1.1" stroke-linejoin="round"');
+  sensorSvg += box(158, 242, 210, 230, 36, 44,
+                   ['url(#metalTop)', 'url(#metalRight)', 'url(#metalLeft)'], 'stroke="#304a5e" stroke-width="1.3" stroke-linejoin="round"');
+  // 固定端螺钉、双孔与受力孔细节
+  sensorSvg += topEllipse(170, 220, 44.07, 4.8, 'fill="#aebfcd" stroke="#5c7689" stroke-width=".9"');
+  sensorSvg += topEllipse(170, 220, 44.1, 2.2, 'fill="#6f8698"');
+  sensorSvg += topEllipse(190, 220, 44.08, 4.0, 'fill="#455d70" stroke="#9db1c0" stroke-width=".6"');
+  sensorSvg += topEllipse(206, 220, 44.08, 4.0, 'fill="#455d70" stroke="#9db1c0" stroke-width=".6"');
+  sensorSvg += topEllipse(236, 220, 44.06, 2.4, 'fill="#e3ecf1" stroke="#7b93a4" stroke-width=".6"');
+  // 加载柱：上端顶住上秤盘
+  sensorSvg += box(214, 226, 214, 226, 44, 54,
+                   ['#edf2f6', '#a6b7c4', '#8194a3'], 'stroke="#3b5263" stroke-width="1" stroke-linejoin="round"');
+  sensorSvg += topEllipse(220, 220, 54.06, 4.2, 'fill="#f4f7fa" stroke="#657c8d" stroke-width=".7"');
+
+  html += '<g id="scaleinternals" class="part" data-parts="scale">' + hxSvg + loadWires + sensorSvg + '</g>';
+
+  /* ---------- 圆秤架下盘 → 加大底板 的固定螺钉（fasteners） ---------- */
+  let baseScrewSvg = '';
+  [[184, 190], [252, 190], [184, 250], [252, 250]].forEach(function(s) {
+    baseScrewSvg += topEllipse(s[0], s[1], 29.12, 4.2, 'fill="#30485b" stroke="#bacbd8" stroke-width="1.2"');
+    baseScrewSvg += topEllipse(s[0], s[1], 29.16, 2.05, 'fill="#142634"');
+    const c = P(s[0], s[1], 29.19);
+    baseScrewSvg += '<line x1="' + R(c[0] - 1.6) + '" y1="' + R(c[1] + .9) + '" x2="' + R(c[0] + 1.6) + '" y2="' + R(c[1] - .9) + '" stroke="#c1d0dc" stroke-width=".9" stroke-linecap="round"/>';
+  });
+  html += '<g id="basescrews" class="part" data-parts="fasteners">' + baseScrewSvg + '</g>';
+
+  /* ---------- 称纸托盘 → 上秤盘 的固定螺钉（fasteners） ---------- */
+  let trayScrewSvg = '';
+  [[192, 196], [248, 196], [192, 248], [248, 248]].forEach(function(s) {
+    trayScrewSvg += topEllipse(s[0], s[1], 63.58, 3.9, 'fill="#455d6f" stroke="#d6e3eb" stroke-width="1.05"');
+    trayScrewSvg += topEllipse(s[0], s[1], 63.62, 1.9, 'fill="#172a36"');
+    const c = P(s[0], s[1], 63.65);
+    trayScrewSvg += '<path d="M ' + R(c[0] - 1.4) + ' ' + R(c[1]) + ' L ' + R(c[0] + 1.4) + ' ' + R(c[1]) + ' M ' + R(c[0]) + ' ' + R(c[1] - 1.1) + ' L ' + R(c[0]) + ' ' + R(c[1] + 1.1) + '" stroke="#cbd8e2" stroke-width=".8" stroke-linecap="round"/>';
+  });
+  html += '<g id="trayscrews" class="part" data-parts="fasteners">' + trayScrewSvg + '</g>';
+
+  /* ---------- HX711 → ESP32-C3 杜邦线（透视模式下显示） ---------- */
+  const jumperSpecs = [
+    { color: '#e04848', i: 0 },
+    { color: '#eab308', i: 1 },
+    { color: '#3b82f6', i: 2 },
+    { color: '#1f2937', i: 3 }
+  ];
+  let jumpersSvg = '';
+  jumperSpecs.forEach(function(j) {
+    const s = P(227.5, 185.6 + j.i * 3.7, 34.5);
+    const e = P(380 + j.i * 11, 265.2, 29.4);
+    const c1 = [s[0] + 34 + j.i * 2, s[1] + 22 + j.i * 3];
+    const c2 = [e[0] - 30, e[1] - 20 - j.i * 1.5];
+    const d = 'M ' + R(s[0]) + ' ' + R(s[1]) + ' C ' + R(c1[0]) + ' ' + R(c1[1]) + ', ' + R(c2[0]) + ' ' + R(c2[1]) + ', ' + R(e[0]) + ' ' + R(e[1]);
+    jumpersSvg += '<path d="' + d + '" fill="none" stroke="#17304a" stroke-opacity=".22" stroke-width="4.8" stroke-linecap="round"/>' +
+                  '<path d="' + d + '" fill="none" stroke="' + j.color + '" stroke-width="2.6" stroke-linecap="round"/>';
+  });
+  html += '<g id="jumpers" class="part" data-parts="scale esp32">' + jumpersSvg + '</g>';
+
+  /* ---------- 受力路径叠加（仅透视模式显示） ---------- */
+  const loadEnd = P(220, 220, 44.15);
+  const lx = R(P(220, 220, 0)[0]);
+  html += '<g id="loadpath">' +
+          '<line x1="' + lx + '" y1="176" x2="' + lx + '" y2="' + R(loadEnd[1] - 5) + '" stroke="#d97706" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round" marker-end="url(#arrowAmber)"/>' +
+          '<circle cx="' + lx + '" cy="' + R(loadEnd[1]) + '" r="6.2" fill="none" stroke="#f59e0b" stroke-width="2.4"/>' +
+          '<circle cx="' + lx + '" cy="' + R(loadEnd[1]) + '" r="2.4" fill="#f59e0b"/>' +
+          '<rect x="438" y="188" width="86" height="27" rx="13.5" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.2"/>' +
+          '<text x="481" y="206" text-anchor="middle" font-size="12.6" font-weight="700" fill="#b45309" font-family="Microsoft YaHei,PingFang SC,sans-serif">中心加载点</text>' +
+          '</g>';
+
+  /* ---------- 2. ESP32-C3 SuperMini 主控板（esp32） ---------- */
+  let esp = box(376, 424, 262, 302, 24, 29,
+                ['url(#pcbDark)', '#1b1636', '#14102a'], 'stroke="#0e0b20" stroke-width="1.3" stroke-linejoin="round"');
+  esp += rectTop(379, 421, 265, 299, 29.05, 'fill="none" stroke="#b9aee8" stroke-opacity=".28" stroke-width="1"');
+  const padXs = [380, 385.5, 391, 396.5, 402, 407.5, 413, 418.5];
+  padXs.forEach(function(x) {
+    esp += topEllipse(x, 265.2, 29.1, 1.55, 'fill="#e8c46a"');
+    esp += topEllipse(x, 298.8, 29.1, 1.55, 'fill="#e8c46a"');
+  });
+  // 板载 2.4 GHz 天线走线
+  const ant = [
+    P(380, 271, 29.15), P(386, 271, 29.15), P(386, 275, 29.15), P(380, 275, 29.15),
+    P(380, 279, 29.15), P(386, 279, 29.15), P(386, 283, 29.15), P(380, 283, 29.15),
+    P(380, 287, 29.15), P(386, 287, 29.15), P(386, 291, 29.15), P(380, 291, 29.15),
+    P(380, 294, 29.15)
+  ];
+  esp += '<polyline points="' + pts(ant) + '" fill="none" stroke="#e8c46a" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
+  // 金属 RF 屏蔽罩
+  esp += box(391, 416, 267, 297, 29, 32.6,
+             ['url(#shield)', '#95a5b2', '#7e909e'], 'stroke="#536777" stroke-width="1.1" stroke-linejoin="round"');
+  esp += rectTop(394, 413, 270, 294, 32.66, 'fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width=".9"');
+  esp += '<path d="M ' + R(P(400, 277, 32.7)[0]) + ' ' + R(P(400, 277, 32.7)[1]) + ' L ' + R(P(406, 277, 32.7)[0]) + ' ' + R(P(406, 277, 32.7)[1]) + ' L ' + R(P(406, 287, 32.7)[0]) + ' ' + R(P(406, 287, 32.7)[1]) + ' L ' + R(P(400, 287, 32.7)[0]) + ' ' + R(P(400, 287, 32.7)[1]) + ' Z" fill="none" stroke="#8194a4" stroke-width=".9" opacity=".8"/>';
+  // 状态灯
+  esp += topEllipse(384, 296.4, 29.2, 1.9, 'fill="#22c55e" stroke="#15803d" stroke-width=".5"');
+  // USB-C 母座（朝右前方，朝向电脑）
+  esp += box(416, 429, 276, 292, 29, 34.6,
+             ['url(#usbMetal)', '#a4b2bf', '#8594a3'], 'stroke="#3c4b59" stroke-width="1.1" stroke-linejoin="round"');
+  esp += topEllipse(422.5, 284, 34.68, 2.0, 'fill="#64748b" fill-opacity=".5"');
+  // 已接线的 4 个焊盘（红=3V3、黄=DOUT、蓝=SCK、黑=GND）
+  const pinColors = ['#e04848', '#eab308', '#3b82f6', '#1f2937'];
+  [380, 391, 402, 413].forEach(function(x, i) {
+    esp += topEllipse(x, 265.2, 29.28, 2.35, 'fill="' + pinColors[i] + '" stroke="#ffffff" stroke-width=".8"');
+    esp += topEllipse(x, 265.2, 29.36, 1.0, 'fill="#ffffff" fill-opacity=".55"');
+  });
+  html += '<g id="esp32" class="part" data-parts="esp32">' + esp + '</g>';
+
+  /* ---------- 6. USB-C 数据线（cable） ---------- */
+  const cableStart = P(430, 284, 31.8);
+  const cableSegs = [
+    [cableStart, [cableStart[0] + 50, cableStart[1] + 78], [705, 580], [800, 588]],
+    [[800, 588], [880, 600], [980, 590], [1015, 545]],
+    [[1015, 545], [1040, 515], [1052, 460], [1048, 406]]
+  ];
+  let cableD = 'M ' + R(cableSegs[0][0][0]) + ' ' + R(cableSegs[0][0][1]);
+  cableSegs.forEach(function(sg) {
+    cableD += ' C ' + R(sg[1][0]) + ' ' + R(sg[1][1]) + ', ' + R(sg[2][0]) + ' ' + R(sg[2][1]) + ', ' + R(sg[3][0]) + ' ' + R(sg[3][1]);
+  });
+  const cableMark = cubicAt(cableSegs[1][0], cableSegs[1][1], cableSegs[1][2], cableSegs[1][3], 0.20);
+  html += '<g id="cable" class="part" data-parts="cable">' +
+          '<path d="' + cableD + '" transform="translate(4 8)" fill="none" stroke="#0b2536" stroke-opacity=".16" stroke-width="9" stroke-linecap="round" filter="url(#cableShadow)"/>' +
+          '<path d="' + cableD + '" fill="none" stroke="#18344a" stroke-width="7.6" stroke-linecap="round"/>' +
+          '<path d="' + cableD + '" fill="none" stroke="#5c7b92" stroke-width="1.9" stroke-linecap="round" opacity=".8"/>' +
+          '</g>';
+
+  /* ---------- 电脑（已有设备，不在 BOM 内） ---------- */
+  let laptop = '';
+  laptop += '<rect x="1060" y="232" width="184" height="150" rx="12" fill="url(#laptopShell)" stroke="#0a1a28" stroke-width="1.5"/>';
+  laptop += '<rect x="1066" y="237" width="172" height="140" rx="9" fill="none" stroke="#5c7890" stroke-opacity=".35" stroke-width="1"/>';
+  laptop += '<rect x="1070" y="242" width="164" height="124" rx="5" fill="#f8fafb"/>';
+  laptop += '<g clip-path="url(#screenClip)">';
+  laptop += '<rect x="1070" y="242" width="164" height="21" fill="#0f2e42"/>';
+  laptop += '<circle cx="1078" cy="252.5" r="2.4" fill="#fbbf24"/>';
+  laptop += '<text x="1084.5" y="256" font-size="8.4" font-weight="700" fill="#e6f1f5" font-family="Microsoft YaHei,PingFang SC,sans-serif">称重纸张计数助手</text>';
+  laptop += '<circle cx="1222" cy="252.5" r="2.4" fill="#4ade80"/>';
+  laptop += '<text x="1078" y="276" font-size="7.2" fill="#6b7c88" font-family="Microsoft YaHei,PingFang SC,sans-serif">当前纸种 · A4 80g 胶版纸</text>';
+  laptop += '<text x="1077" y="309" font-size="35" font-weight="800" fill="#102a3a" font-family="Segoe UI,Arial,sans-serif" letter-spacing="-1">321</text>';
+  laptop += '<text x="1148" y="306" font-size="9.5" fill="#5b6b78" font-family="Microsoft YaHei,PingFang SC,sans-serif">张（份）</text>';
+  laptop += '<rect x="1192" y="286" width="36" height="15" rx="7.5" fill="#dcfce7" stroke="#86efac" stroke-width=".8"/>';
+  laptop += '<text x="1210" y="296.6" text-anchor="middle" font-size="7.4" font-weight="700" fill="#15803d" font-family="Microsoft YaHei,PingFang SC,sans-serif">读数稳定</text>';
+  laptop += '<line x1="1078" y1="318" x2="1226" y2="318" stroke="#e2e8ec" stroke-width="1"/>';
+  laptop += '<text x="1078" y="331.5" font-size="7.3" fill="#6b7c88" font-family="Microsoft YaHei,PingFang SC,sans-serif">空盘去皮 → 放纸 → 稳定计数</text>';
+  laptop += '<rect x="1078" y="339" width="53" height="14" rx="3" fill="#0e6b63"/>';
+  laptop += '<text x="1104.5" y="349" text-anchor="middle" font-size="7" font-weight="700" fill="#ffffff" font-family="Microsoft YaHei,PingFang SC,sans-serif">记录分发</text>';
+  laptop += '<rect x="1137" y="339" width="43" height="14" rx="3" fill="#eef3f5" stroke="#cbd5db" stroke-width=".7"/>';
+  laptop += '<text x="1158.5" y="349" text-anchor="middle" font-size="7" fill="#3f5564" font-family="Microsoft YaHei,PingFang SC,sans-serif">空盘去皮</text>';
+  laptop += '</g>';
+  laptop += '<rect x="1058" y="380" width="188" height="5" rx="2" fill="#9fb0bd"/>';
+  laptop += '<polygon points="1056,385 1256,385 1266,407 1044,407" fill="url(#laptopDeck)" stroke="#657888" stroke-width="1"/>';
+  laptop += '<polygon points="1070,389 1242,389 1249,400 1062,400" fill="#b8c6d1" opacity=".55"/>';
+  laptop += '<path d="M 1069 392 L 1243 392 M 1067 395 L 1246 395 M 1065 398 L 1248 398" stroke="#91a3b1" stroke-width=".8" opacity=".85"/>';
+  laptop += '<polygon points="1128,401.5 1180,401.5 1182,405.4 1126,405.4" fill="#d8e1e8" stroke="#95a6b3" stroke-width=".7"/>';
+  laptop += '<rect x="1044" y="406" width="222" height="7" rx="3" fill="#8fa1af" stroke="#536879" stroke-width="1"/>';
+  // 插在电脑左侧的 USB-C 插头
+  laptop += '<rect x="1032" y="394" width="20" height="13" rx="3.2" fill="#d7e0e7" stroke="#4e6375" stroke-width="1.1"/>';
+  laptop += '<path d="M 1037 397 V 404 M 1040 397 V 404 M 1043 397 V 404" stroke="#7f93a4" stroke-width="1" stroke-linecap="round"/>';
+  laptop += '<text x="1154" y="435" text-anchor="middle" font-size="14.5" font-weight="700" fill="#102a3a" font-family="Microsoft YaHei,PingFang SC,sans-serif">电脑（已有设备）</text>';
+  laptop += '<text x="1154" y="454" text-anchor="middle" font-size="12.2" fill="#566b78" font-family="Microsoft YaHei,PingFang SC,sans-serif">运行计数程序 · 不在 BOM 内</text>';
+  html += '<g id="laptop">' + laptop + '</g>';
+
+  /* ============================================================
+     标注与引线
+     ============================================================ */
+  function leader(points, dotFill) {
+    const last = points[points.length - 1];
+    const pstr = points.map(function(p){ return R(p[0]) + ',' + R(p[1]); }).join(' ');
+    return '<polyline class="cal-leader" points="' + pstr + '"/>' +
+           '<circle class="cal-dot" cx="' + R(last[0]) + '" cy="' + R(last[1]) + '" r="3.3" fill="' + (dotFill || '#0e6b63') + '" stroke="#ffffff" stroke-width="1.3"/>';
+  }
+  function badge(cx, cy, num) {
+    return '<circle class="badge-circle" cx="' + cx + '" cy="' + cy + '" r="12.6" fill="#123a4f"/>' +
+           '<text class="badge-text" x="' + cx + '" y="' + (cy + 4.35) + '" text-anchor="middle">' + num + '</text>';
+  }
+
+  // 待数纸堆（非 BOM）
+  const paperCorner = P(110, 70, 85.5);
+  let labels = '<g class="callout callout-paper">' +
+               '<line x1="438" y1="122" x2="' + R(paperCorner[0]) + '" y2="' + R(paperCorner[1] - 1) + '" stroke="#537082" stroke-width="1.3" stroke-dasharray="2 4.2" stroke-linecap="round"/>' +
+               '<circle cx="' + R(paperCorner[0]) + '" cy="' + R(paperCorner[1] - 1) + '" r="3.3" fill="#0e6b63" stroke="#ffffff" stroke-width="1.3"/>' +
+               '<rect x="316" y="84" width="250" height="38" rx="19" fill="#ffffff" stroke="#b9d0d5" stroke-width="1.3"/>' +
+               '<circle cx="341" cy="103" r="4.2" fill="#d97706"/>' +
+               '<text x="354" y="108.8" font-size="14.6" font-weight="700" fill="#102a3a" font-family="Microsoft YaHei,PingFang SC,sans-serif">待数纸堆 · 同规格同批次</text>' +
+               '</g>';
+
+  // ③ 称纸托盘
+  const trayPt = P(85, 395, 63.5);
+  labels += '<g class="callout trigger" data-key="tray" tabindex="0" role="button" aria-label="高亮第 3 项：称纸托盘">' +
+            leader([[252, 286], [trayPt[0], trayPt[1]]]) +
+            badge(34, 230, '3') +
+            '<text class="cal-title" x="54" y="236">称纸托盘</text>' +
+            '<text class="cal-sub" x="54" y="259">约 300×400 mm · 5 mm 亚克力</text>' +
+            '<text class="cal-sub" x="54" y="279">用沉头螺钉固定在上秤盘</text>' +
+            '</g>';
+
+  // ① 圆形秤架总成
+  const scalePt = P(180, 246, 27.5);
+  labels += '<g class="callout trigger" data-key="scale" tabindex="0" role="button" aria-label="高亮第 1 项：5 kg 圆形秤架总成">' +
+            leader([[292, 372], [scalePt[0], scalePt[1]]], '#d97706') +
+            badge(34, 360, '1') +
+            '<text class="cal-title" x="54" y="366">圆形秤架总成（已装好）</text>' +
+            '<text class="cal-sub" x="54" y="389">Ø100 mm 亚克力上下盘 · 5 kg</text>' +
+            '<text class="cal-sub" x="54" y="409">内置称重传感器与 HX711</text>' +
+            '</g>';
+
+  // ④ 加大底板与脚垫
+  const basePt = P(271, 440, 17);
+  labels += '<g class="callout trigger" data-key="base" tabindex="0" role="button" aria-label="高亮第 4 项：加大底板与脚垫">' +
+            leader([[282, 632], [basePt[0], basePt[1]]]) +
+            badge(34, 642, '4') +
+            '<text class="cal-title" x="54" y="648">加大底板 + 4 只防滑脚垫</text>' +
+            '<text class="cal-sub" x="54" y="671">约 440×440×12 mm · 整机水平放置</text>' +
+            '</g>';
+
+  // ② ESP32-C3
+  const espPt = P(408, 272, 29.15);
+  labels += '<g class="callout trigger" data-key="esp32" tabindex="0" role="button" aria-label="高亮第 2 项：ESP32-C3 主控板">' +
+            leader([[778, 334], [espPt[0], espPt[1]]]) +
+            badge(794, 326, '2') +
+            '<text class="cal-title" x="814" y="332">ESP32-C3 SuperMini 主控板</text>' +
+            '<text class="cal-sub" x="794" y="355">焊好排针 · 3.3 V 逻辑 · 原生 USB-C</text>' +
+            '</g>';
+
+  // ⑤ 固定螺钉与垫柱
+  const screwPt = P(252, 190, 29.18);
+  labels += '<g class="callout trigger" data-key="fasteners" tabindex="0" role="button" aria-label="高亮第 5 项：固定螺钉与垫柱">' +
+            leader([[778, 484], [screwPt[0], screwPt[1]]]) +
+            badge(794, 478, '5') +
+            '<text class="cal-title" x="814" y="484">固定螺钉与垫柱</text>' +
+            '<text class="cal-sub" x="794" y="505">上：托盘 ↔ 上秤盘（4 处）</text>' +
+            '<text class="cal-sub" x="794" y="523">下：秤架下盘 ↔ 大底板（3–4 处）</text>' +
+            '<text class="cal-sub" x="794" y="541">只锁亚克力盘；先打小孔，不要拧太紧</text>' +
+            '</g>';
+
+  // ⑥ USB-C 数据线
+  labels += '<g class="callout trigger" data-key="cable" tabindex="0" role="button" aria-label="高亮第 6 项：USB-C 数据线">' +
+            leader([[cableMark[0] + 16, 617], [cableMark[0], cableMark[1]]]) +
+            badge(884, 626, '6') +
+            '<text class="cal-title" x="904" y="632">USB-C 数据线（支持数据传输）</text>' +
+            '<text class="cal-sub" x="884" y="655">0.5–1 m · 同时给装置供电并把称重读数送到电脑</text>' +
+            '</g>';
+
+  // 模式提示小标签
+  labels += '<g class="hint-tag">' +
+            '<rect x="26" y="28" width="204" height="28" rx="14" fill="#ffffff" fill-opacity=".8" stroke="#c8dcdf" stroke-width="1"/>' +
+            '<circle cx="42" cy="42" r="4" fill="#0e6b63"/>' +
+            '<text x="53" y="46.6" font-size="12" fill="#456272" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-weight="600">原型实装 · 圆秤架 + ESP32-C3</text>' +
+            '</g>';
+
+  html += '<g id="labels">' + labels + '</g>';
+
+  document.getElementById('world').innerHTML = html;
+
+  /* ============================================================
+     交互：视图模式 + 物料表 / 图中标注联动高亮
+     ============================================================ */
+  const scene = document.getElementById('scene');
+  const modeNote = document.getElementById('modeNote');
+  const modeBtns = Array.prototype.slice.call(document.querySelectorAll('.mode-btn'));
+  const modeText = {
+    cutaway: '<strong>内部透视：</strong>圆形成品秤架与托盘以半透明绘制，能看到上秤盘、下固定盘、内置的传感器与 HX711，以及托盘固定螺钉和大底板固定螺钉；橙色虚线表示纸堆重力经托盘传到上秤盘的中心加载点。',
+    solid: '<strong>放纸外观：</strong>这是装置接好 USB-C 线、准备称纸时的完整外观；托盘和纸堆实体遮住了内部的圆秤架与走线，转到“内部透视”可查看内部结构与螺钉固定位置。'
+  };
+  modeBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const mode = btn.getAttribute('data-mode');
+      modeBtns.forEach(function(b) {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      scene.classList.toggle('mode-cutaway', mode === 'cutaway');
+      scene.classList.toggle('mode-solid', mode === 'solid');
+      modeNote.innerHTML = modeText[mode];
+      modeNote.setAttribute('data-mode', mode);
+    });
+  });
+
+  const KEY_PARTS = {
+    scale: ['scale'],
+    esp32: ['esp32'],
+    tray: ['tray'],
+    base: ['base'],
+    fasteners: ['fasteners'],
+    cable: ['cable'],
+    guard: [],
+    weights: []
+  };
+  const triggers = Array.prototype.slice.call(document.querySelectorAll('.trigger'));
+  const partEls = Array.prototype.slice.call(document.querySelectorAll('.part'));
+  let pinned = null;
+
+  function highlight(key) {
+    scene.classList.remove('has-focus');
+    document.querySelectorAll('.is-hot').forEach(function(el) { el.classList.remove('is-hot'); });
+    if (!key) return;
+    const tokens = KEY_PARTS[key] || [];
+    if (tokens.length) scene.classList.add('has-focus');
+    triggers.forEach(function(el) {
+      if (el.getAttribute('data-key') === key) el.classList.add('is-hot');
+    });
+    partEls.forEach(function(el) {
+      const own = (el.getAttribute('data-parts') || '').split(/\s+/);
+      if (own.some(function(t) { return tokens.indexOf(t) !== -1; })) el.classList.add('is-hot');
+    });
+  }
+
+  triggers.forEach(function(el) {
+    el.addEventListener('pointerenter', function() { if (!pinned) highlight(el.getAttribute('data-key')); });
+    el.addEventListener('pointerleave', function() { if (!pinned) highlight(null); });
+    el.addEventListener('focus', function() { if (!pinned) highlight(el.getAttribute('data-key')); });
+    el.addEventListener('blur', function() { if (!pinned) highlight(null); });
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const key = el.getAttribute('data-key');
+      pinned = (pinned === key) ? null : key;
+      highlight(pinned);
+    });
+    el.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      }
+    });
+  });
+
+  document.addEventListener('click', function(e) {
+    if (pinned && !(e.target.closest && e.target.closest('.trigger'))) {
+      pinned = null;
+      highlight(null);
+    }
+  });
+})();
+
+</script>
+</body>
+</html>

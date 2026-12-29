@@ -1,0 +1,5 @@
+﻿发送 INFO,READY     → 解析 None
+发送 ERR,OVERLOAD   → 解析 None
+发送 W,499.03       → 解析 499.03
+发送 W,504.12       → 解析 504.12
+串口协议解析自测：PASS

@@ -1,0 +1,48 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# ---- 本机运行数据（程序运行时生成，切勿提交真实台账）----
+profiles.json
+分发记录.csv
+校准记录.csv
+# GUI 冒烟测试的临时目录（正常会自动清理）与意外残留
+_smoke_*/
+_smoke_*
+
+# ---- 本地依赖、运行时与打包产物 ----
+_deps/
+runtime/
+dist/
+build/
+*.zip
+*.tar.gz
+*.7z
+
+# ---- 日志、备份与临时文件 ----
+*.log
+*.tmp
+*.bak
+~$*
+
+# ---- IDE 与操作系统 ----
+.vscode/
+.idea/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---- 本地密钥 ----
+.env
+.env.*
+*.pem

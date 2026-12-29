@@ -1,0 +1,3 @@
+# 真实 USB 串口模式需要 pyserial；模拟设备模式与算法自检不需要任何第三方库。
+# 安装：python -m pip install -r requirements.txt
+pyserial==3.5
